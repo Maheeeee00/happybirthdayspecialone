@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Birthday heart tree</title>
+<meta name="claude:search" content="An interactive birthday surprise for a friend. Pull back a bow and release the arrow to burst a glowing heart, see a waving, sparkling birthday greeting, then watch a tree grow and bloom into a heart. Flowers bloom among its hearts. Tapping the tree gives wishes, and a letter follows. Peach, rose red and gold, with music. Also: birthday wish website, animated greeting card.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Parisienne&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--peach:#ffe1cc;--rose:#df2148;--ink:#5a1026;--gold:#ffc65c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--peach);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0;text-wrap:balance}
+button{font:600 16px/1 Figtree,system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer}
+button.main{background:var(--rose);border-color:var(--rose);color:#fff}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;height:100svh;min-height:480px;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.tree canvas{cursor:pointer;touch-action:pan-y}
+#intro{position:absolute;inset:0;padding:24px 16px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;pointer-events:none;transition:opacity .3s}
+#intro h1{font:400 clamp(30px,6vw,46px)/1.1 Parisienne,cursive}
+#intro div{display:grid;gap:12px;justify-items:center}
+#intro button{pointer-events:auto;font-size:14px}
+#stage:not(.aim) #intro{opacity:0;visibility:hidden}
+#big{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff5ea;pointer-events:none;font:400 clamp(58px,15vw,150px)/.95 "Rozha One",Georgia,serif;transition:opacity .4s}
+#big i{display:inline-block;font-style:normal;opacity:0;transform:translateY(.5em) rotate(8deg)}
+.title #big i{opacity:1;transform:none;transition:opacity .35s,transform .6s cubic-bezier(.2,1.6,.4,1);transition-delay:calc(var(--n)*70ms)}
+#stage:not(.title) #big{opacity:0}
+#big b,#hb span{display:inline-block;font-weight:400;padding:.18em .12em;margin:-.18em -.12em;color:transparent;-webkit-background-clip:text;background-clip:text;background-size:300% 100%;background-position:100% 0}
+#big b{background-image:linear-gradient(110deg,#fff5ea 42%,#ffc65c 47%,#fff 50%,#ffc65c 53%,#fff5ea 58%)}
+#hb span{background-image:linear-gradient(110deg,#b5133a 40%,#ff7d5e 46%,#ffd27a 50%,#ff7d5e 54%,#b5133a 60%)}
+.title #big b{animation:wave 1.3s calc(var(--n)*-.12s) ease-in-out infinite,shine 2.2s calc(.9s + var(--n)*.07s) linear infinite}
+.tree #hb span{animation:wave 2.4s calc(var(--n)*-.45s) ease-in-out infinite,shine 3.6s calc(1.5s + var(--n)*.25s) linear infinite}
+@keyframes wave{0%,100%{transform:translateY(.09em) rotate(-3deg)}50%{transform:translateY(-.09em) rotate(3deg)}}
+@keyframes shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+#big u{position:absolute;width:var(--s);height:var(--s);background:#fff3c4;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);opacity:0}
+.title #big u{animation:twinkle 1.5s var(--d) ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+#say{position:absolute;left:5vw;bottom:max(8vh,72px);width:min(42vw,480px);display:grid;gap:14px;justify-items:start;opacity:0;visibility:hidden;transition:opacity 1s 1s}
+.tree #say{opacity:1;visibility:visible}
+#say h2{font:400 clamp(42px,6vw,76px)/1.05 Parisienne,cursive;color:#b5133a}
+#wish{font-size:18px;min-height:3.1em}
+#sound{position:absolute;right:16px;bottom:16px;font-size:14px;padding:0 14px}
+.title #sound{color:#fff5ea}
+@media (max-aspect-ratio:1/1){#say{left:16px;right:16px;width:auto;bottom:68px;justify-items:center;text-align:center;gap:8px}#say h2{font-size:clamp(38px,11vw,64px)}#sound{right:50%;transform:translateX(50%);bottom:12px}}
+</style>
+<main id="stage" class="aim">
+<canvas id="cv" role="img" aria-label="A bow aimed at a glowing heart, which becomes a tree of hearts"></canvas>
+<div id="intro"><h1>A little something for you</h1><div><p id="hint">Pull back the bow, aim at the heart, let go</p><button id="auto">Shoot it for me</button></div></div>
+<div id="big" aria-hidden="true"></div>
+<div id="say"><h2 id="hb">Happy birthday</h2><p id="wish" aria-live="polite">This one grew just for you. Tap the tree for a wish.</p><button id="toLetter" class="main">Read your letter</button></div>
+<button id="sound" hidden>Sound on</button>
+</main>
+<style>
+#letter{background:var(--rose);padding:clamp(48px,9vw,104px) max(5vw,16px)}
+#letter article{max-width:680px;margin:auto;background:#fff5ea;padding:clamp(28px,7vw,72px);border-radius:6px;box-shadow:0 14px 0 #a81335}
+#letter h2,#letter .sign{font:400 clamp(36px,7vw,50px)/1.2 Parisienne,cursive;color:#b5133a}
+#letter p{margin:18px 0;font-size:18px;text-wrap:pretty}
+</style>
+<section id="letter" hidden><article>
+<h2 id="dear" tabindex="-1">Dear friend,</h2>
+<p>Today is about you, so let me say the things that usually go unsaid.</p>
+<p>Thank you for being someone I can be completely myself with. You make ordinary days lighter, and you make the hard ones feel less lonely. I don't tell you that often enough.</p>
+<p>I hope this year is gentle with you. I hope it brings good news, long laughs, and proof that the things you have been working for are on their way. And whatever it brings, I hope I get to be there for it.</p>
+<p>Happy birthday. I am so glad you were born, and even more glad that you are my friend.</p>
+<p class="sign" id="sign">With love, always</p>
+<button id="again">Play it again</button>
+</article></section>
+<script>
+{
+// Personalise here
+const NAME = "";   // your friend's name, e.g. "Sara"
+const FROM = "";   // your name, to sign the letter
+const WISHES = [
+  "May this year surprise you in the kindest ways.",
+  "May you always have a reason to laugh until it hurts.",
+  "May the things you quietly hope for find their way to you.",
+  "May you see yourself the way your friends see you.",
+  "May we celebrate many, many more of these together."
+];
+const $ = id => document.getElementById(id), stage = $("stage"), cv = $("cv"), c = cv.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, TAU = Math.PI*2, rnd = (a,b) => a+Math.random()*(b-a);
+const ease = t => 1-(1-Math.min(1,Math.max(0,t)))**3;
+if (NAME) { $("dear").textContent = `Dear ${NAME},`; }
+if (FROM) $("sign").textContent = `With love, ${FROM}`;
+let n = 0; $("big").innerHTML = ["Happy","Birthday"].map(w => `<div>${[...w].map(l => `<i style="--n:${n++}"><b>${l}</b></i>`).join("")}</div>`).join("") +
+  Array.from({length:22}, () => `<u style="left:${rnd(8,90)}%;top:${rnd(26,70)}%;--s:${rnd(16,44)}px;--d:${rnd(.6,2.4)}s"></u>`).join("");
+$("hb").innerHTML = "<span>Happy</span> <span>birthday</span>";
+if (NAME) { $("hb").append(" ", document.createElement("span")); $("hb").lastChild.textContent = NAME; }
+[...$("hb").querySelectorAll("span")].forEach((e,i) => e.style.setProperty("--n",i));
+
+let W, H, tall, heart, bow, tree;
+const size = () => {
+  const d = Math.min(2, devicePixelRatio||1); W = stage.clientWidth; H = stage.clientHeight; tall = W <= H;
+  cv.width = W*d; cv.height = H*d; c.setTransform(d,0,0,d,0,0);
+  const m = Math.min(W,H);
+  heart = tall ? {x:W*.6,y:H*.29,r:m*.17} : {x:W*.63,y:H*.4,r:m*.15};
+  bow = tall ? {x:W*.33,y:H*.67,l:m*.2} : {x:W*.25,y:H*.68,l:m*.17};
+  const g = tall ? H*.64 : H*.88;
+  tree = {x: tall ? W/2 : W*.7, g, s: Math.min((g-20)/3.4, (tall ? W*.94 : W*.52)/2.35)};
+};
+const ro = new ResizeObserver(size); ro.observe(stage); size();
+
+const path = (k, s) => { k.beginPath(); k.moveTo(0,s*.95); k.bezierCurveTo(-s*.35,s*.6,-s*1.1,s*.2,-s*1.05,-s*.3); k.bezierCurveTo(-s,-s*.95,-s*.25,-s*1,0,-s*.42); k.bezierCurveTo(s*.25,-s,s,-s*.95,s*1.05,-s*.3); k.bezierCurveTo(s*1.1,s*.2,s*.35,s*.6,0,s*.95); };
+const COL = [["#ff8fa6","#e6345c"],["#ffb3bd","#f0647f"],["#ffd98a","#f2a33c"],["#ff7d8f","#cf1f49"],["#ffc9c0","#f58a8f"]];
+const SPR = COL.map(([a,b]) => { const s = document.createElement("canvas"); s.width = s.height = 64; const k = s.getContext("2d"); k.translate(32,32); const g = k.createRadialGradient(-8,-12,2,0,0,32); g.addColorStop(0,a); g.addColorStop(1,b); path(k,26); k.fillStyle = g; k.fill(); return s; });
+
+// Flowers
+const FLO = [["#fffaf2","#ffe0d6"],["#ffd0dc","#ff9db8"],["#e9c6f2","#c993dc"]].map(([a,b]) => { const s = document.createElement("canvas"); s.width = s.height = 96; const k = s.getContext("2d"); k.translate(48,48); for (let i = 0; i < 5; i++) { k.rotate(TAU/5); const g = k.createLinearGradient(0,-44,0,0); g.addColorStop(0,a); g.addColorStop(1,b); k.fillStyle = g; k.strokeStyle = "rgba(90,16,38,.2)"; k.lineWidth = 2; k.beginPath(); k.ellipse(0,-25,17,20,0,0,TAU); k.fill(); k.stroke(); } k.fillStyle = "#f2a33c"; k.beginPath(); k.arc(0,0,11,0,TAU); k.fill(); k.fillStyle = "#ffe08a"; k.beginPath(); k.arc(-3,-3,5,0,TAU); k.fill(); return s; });
+
+// Tree in units: crown is the curve (x²+y²-1)³ = x²y³, y up
+const inside = (x,y,k=1) => { x/=k; y/=k; return (x*x+y*y-1)**3 - x*x*y**3 < 0; };
+let segs, buds;
+const plant = () => {
+  segs = []; buds = [];
+  const grow = (x,y,a,l,w,d) => {
+    const X = x+Math.cos(a)*l, Y = y+Math.sin(a)*l;
+    if (d > 0 && !inside(X,Y,.93)) return;
+    segs.push([x,y,X,Y,w,d]); if (d > 6) return;
+    const k = d === 0 ? [-.62,0,.62] : [rnd(-.55,-.25),rnd(.25,.55)];
+    for (const o of k) grow(X,Y,a+o,(d===0 ? .52 : l*rnd(.72,.9)),w*.68,d+1);
+  };
+  segs.push([0,-2.15,.03,-1.5,.17,-1]); grow(.03,-1.5,Math.PI/2+.02,.68,.165,0);
+  while (buds.length < 430) { const x = rnd(-1.2,1.2), y = rnd(-1.05,1.3); if (inside(x,y)) buds.push({x,y,r:rnd(.05,.095),k:Math.random()*5|0,a:rnd(-.6,.6),t:3+(y+1)*.9+Math.random()*.7,p:rnd(0,TAU)}); }
+  for (let i = 0; i < 430; i += 12) Object.assign(buds[i],{f:i/12%3+1,r:.1});
+};
+
+// Sound
+let ac, out, on = true;
+const audio = () => { try { if (!ac) { ac = new (window.AudioContext||window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = on ? .22 : 0; out.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); } catch (e) {} };
+let notes = [];
+const tone = (f,t,v,len,type="sine",f2) => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); t += ac.currentTime; o.type = type; o.frequency.setValueAtTime(f,t); if (f2) o.frequency.exponentialRampToValueAtTime(f2,t+len); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.01); g.gain.exponentialRampToValueAtTime(.001,t+len); o.connect(g).connect(out); o.start(t); o.stop(t+len+.05); notes.push(o); if (notes.length > 90) notes.splice(0,40); };
+// The traditional 1893 birthday melody: [semitones from C5, beats]
+const TUNE = [[-5,.75],[-5,.25],[-3,1],[-5,1],[0,1],[-1,2],[-5,.75],[-5,.25],[-3,1],[-5,1],[2,1],[0,2],[-5,.75],[-5,.25],[7,1],[4,1],[0,1],[-1,1],[-3,2],[5,.75],[5,.25],[4,1],[0,1],[2,1],[0,3]];
+const song = () => { let t = .9; for (const [s,b] of TUNE) { const f = 523.25*2**(s/12); tone(f,t,1,1.4); tone(f*3,t,.16,.8); t += b*.52; } };
+
+let mode, T, drag, pull, ang, arrow, bits = [], wi = 0, shake = 0;
+const set = m => { mode = m; T = 0; stage.className = m; };
+const aimAt = () => Math.atan2(heart.y-bow.y, heart.x-bow.x);
+const reset = () => { set("aim"); drag = null; pull = 0; arrow = null; bits = []; wi = 0; ang = aimAt(); plant(); $("sound").hidden = $("letter").hidden = true; $("hint").textContent = "Pull back the bow, aim at the heart, let go"; $("wish").textContent = "This one grew just for you. Tap the tree for a wish."; };
+const burst = (x,y,k,v,s) => { for (let i = 0; i < k; i++) { const a = rnd(0,TAU), q = rnd(.2,1)*v; bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-v*.3,r:rnd(.5,1)*s,a:rnd(0,TAU),w:rnd(-4,4),k:Math.random()*5|0,life:rnd(1.5,3.5)}); } };
+const shoot = () => { audio(); tone(220,0,.8,.22,"triangle",90); arrow = {x:bow.x,y:bow.y,a:ang}; pull = 0; drag = null; };
+const hit = () => { set("hit"); arrow = null; burst(heart.x,heart.y,calm ? 12 : 90,Math.min(W,H)*.9,heart.r*.17); tone(500,0,.9,.3,"sine",120); song(); $("sound").hidden = false; };
+
+const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
+cv.onpointerdown = e => {
+  if (mode === "aim" && !arrow) { audio(); drag = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+};
+cv.onpointermove = e => { if (!drag) return; const [x,y] = pos(e), dx = drag[0]-x, dy = drag[1]-y, d = Math.hypot(dx,dy); pull = Math.min(1, d/(bow.l*1.1)); if (d > 8) ang = Math.atan2(dy,dx); };
+cv.onpointerup = () => { if (!drag) return; if (pull > .3) shoot(); else { drag = null; pull = 0; ang = aimAt(); $("hint").textContent = "Pull back a little further, then let go"; } };
+cv.onpointercancel = () => { drag = null; pull = 0; };
+cv.onclick = e => { if (mode !== "tree" || T < 3) return; const [x,y] = pos(e); if (Math.abs(x-tree.x) > tree.s*1.4 || y > tree.g) return; burst(x,y,16,tree.s*1.2,tree.s*.08); shake = 1; tone(784*2**((wi%5)*2/12),0,.5,.9); $("wish").textContent = WISHES[wi++ % WISHES.length]; };
+$("auto").onclick = () => { if (mode === "aim" && !arrow) { ang = aimAt(); shoot(); } };
+$("sound").onclick = () => { on = !on; if (out) out.gain.value = on ? .22 : 0; $("sound").textContent = on ? "Sound on" : "Sound off"; };
+$("toLetter").onclick = () => { $("letter").hidden = false; $("letter").scrollIntoView({behavior: calm ? "auto" : "smooth"}); $("dear").focus({preventScroll:true}); };
+$("again").onclick = () => { for (const o of notes) try { o.stop(); } catch (e) {} notes = []; scrollTo(0,0); reset(); };
+
+const ground = () => { const g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,"#ffd3bd"); g.addColorStop(1,"#fff0de"); c.fillStyle = g; c.fillRect(0,0,W,H); };
+const glow = (x,y,r,a) => { const g = c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,`rgba(255,${a},.75)`); g.addColorStop(1,`rgba(255,${a},0)`); c.fillStyle = g; c.fillRect(0,0,W,H); };
+const drawArrow = (x,y,a) => { const L = bow.l*1.15; c.save(); c.translate(x,y); c.rotate(a); c.strokeStyle = "#5a1026"; c.lineWidth = Math.max(3,bow.l*.035); c.beginPath(); c.moveTo(0,0); c.lineTo(L,0); c.stroke(); c.fillStyle = "#df2148"; c.save(); c.translate(L,0); c.rotate(-Math.PI/2); path(c,bow.l*.12); c.fill(); c.restore(); c.fillStyle = "#f2a33c"; for (const s of [-1,1]) { c.beginPath(); c.moveTo(bow.l*.24,0); c.lineTo(bow.l*.1,s*bow.l*.11); c.lineTo(-bow.l*.08,s*bow.l*.11); c.lineTo(bow.l*.04,0); c.fill(); } c.restore(); };
+const drawBow = () => {
+  const l = bow.l, p = (drag ? pull : 0)*l*.6; c.save(); c.translate(bow.x,bow.y); c.rotate(ang); c.lineCap = "round";
+  if (drag && pull > .3) { c.fillStyle = "#b5133a"; for (let i = 1; i < 9; i++) { c.globalAlpha = .7-i*.07; c.beginPath(); c.arc(l*1.1+i*l*.3,0,3,0,TAU); c.fill(); } c.globalAlpha = 1; }
+  c.strokeStyle = "#a5596a"; c.lineWidth = 2; c.beginPath(); c.moveTo(-l*.1,-l); c.lineTo(-p-l*.1,0); c.lineTo(-l*.1,l); c.stroke();
+  c.strokeStyle = "#7a2a2e"; c.lineWidth = l*.085; c.beginPath(); c.moveTo(-l*.1,-l); c.bezierCurveTo(l*.12,-l*.85,l*.5,-l*.5,l*.4,0); c.bezierCurveTo(l*.5,l*.5,l*.12,l*.85,-l*.1,l); c.stroke();
+  c.strokeStyle = "#f2a33c"; c.lineWidth = l*.11; c.beginPath(); c.moveTo(l*.41,-l*.13); c.lineTo(l*.41,l*.13); c.stroke(); c.restore();
+  if (!arrow) drawArrow(bow.x-Math.cos(ang)*(p+l*.1), bow.y-Math.sin(ang)*(p+l*.1), ang);
+};
+const drawHeart = t => { const s = heart.r*(1+(calm ? 0 : .05*Math.max(0,Math.sin(t*3.2)))); glow(heart.x,heart.y,heart.r*3,"120,140"); c.save(); c.translate(heart.x,heart.y); const g = c.createRadialGradient(-s*.4,-s*.5,s*.05,0,0,s*1.3); g.addColorStop(0,"#ffc2c9"); g.addColorStop(.35,"#f4506f"); g.addColorStop(1,"#c4123d"); path(c,s); c.fillStyle = g; c.fill(); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(-s*.55,-s*.45,s*.2,s*.11,-.7,0,TAU); c.fill(); c.restore(); };
+const disc = (x,y,k,f) => { c.save(); c.beginPath(); c.arc(x,y,Math.max(0,k)*Math.hypot(W,H),0,TAU); c.clip(); f(); c.restore(); };
+const red = () => { const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,"#f3476a"); g.addColorStop(1,"#c50f38"); c.fillStyle = g; c.fillRect(0,0,W,H); };
+const drawTree = (t, clock) => {
+  const {x,g,s} = tree; ground(); glow(x,g-s*2.2,s*2.6,"250,225");
+  c.fillStyle = "#ffc3a8"; c.beginPath(); c.ellipse(W/2,g+H*.5,W*.95,H*.515,0,0,TAU); c.fill();
+  c.fillStyle = "#f2a68e"; c.beginPath(); c.ellipse(x,g+2,s*.75,s*.07,0,0,TAU); c.fill();
+  c.save(); c.translate(x,g-s*2.1); c.lineCap = "round"; c.strokeStyle = "#5b2a2c";
+  for (const [a,b,X,Y,w,d] of segs) { const k = ease((t-(d+1)*.36)/.5); if (k <= 0) continue; c.lineWidth = Math.max(1,w*s*(.35+.65*ease((t-(d+1)*.36)/2.5))); c.beginPath(); c.moveTo(a*s,-b*s); c.lineTo((a+(X-a)*k)*s,-(b+(Y-b)*k)*s); c.stroke(); }
+  for (const b of buds) { const k = ease((t-b.t)/.6); if (k <= 0) continue; const r = b.r*s*k*1.25, sw = calm ? 0 : Math.sin(clock*1.6+b.p)*.12 + shake*Math.sin(clock*30+b.p)*.4; c.save(); c.translate(b.x*s+sw*s*.05,-b.y*s); c.rotate(b.a+sw); c.drawImage(b.f ? FLO[b.f-1] : SPR[b.k],-r,-r,r*2,r*2); c.restore(); }
+  c.restore();
+};
+let last = 0, clock = 0, drift = 0;
+const frame = now => {
+  const dt = Math.min(.034,(now-last)/1000||0); last = now; clock += dt; T += dt; shake = Math.max(0,shake-dt*2);
+  if (mode === "aim") {
+    ground(); drawHeart(clock); if (!drag && !arrow && W) ang = aimAt(); drawBow();
+    if (arrow) { const v = Math.max(W,H)*1.5*dt; arrow.x += Math.cos(arrow.a)*v; arrow.y += Math.sin(arrow.a)*v; drawArrow(arrow.x,arrow.y,arrow.a);
+      const tx = arrow.x+Math.cos(arrow.a)*bow.l, ty = arrow.y+Math.sin(arrow.a)*bow.l;
+      if (Math.hypot(tx-heart.x,ty-heart.y) < heart.r*1.2) hit();
+      else if (tx < -W*.3 || tx > W*1.3 || ty < -H*.3 || ty > H*1.3) { arrow = null; $("hint").textContent = "So close. Try once more"; } }
+  } else if (mode === "hit") { ground(); drawBow(); disc(heart.x,heart.y,ease((T-.35)/.9),red); if (T > .9) set("title"); }
+  else if (mode === "title") { red(); if (T > 5.5) set("tree"); }
+  else { const k = calm ? 1 : ease(T/1.1); if (k < 1) red(); disc(tree.x,tree.g,k,() => drawTree(calm ? 99 : T-.5,clock));
+    drift += dt; if (!calm && T > 5 && drift > .45) { drift = 0; bits.push({x:tree.x+rnd(-1,1)*tree.s,y:tree.g-rnd(1.6,2.8)*tree.s,vx:rnd(-25,10),vy:10,r:tree.s*.055,a:rnd(0,TAU),w:rnd(-2,2),k:Math.random()*5|0,life:6,slow:1}); } }
+  bits = bits.filter(b => (b.life -= dt) > 0);
+  for (const b of bits) { b.vy += (b.slow ? 14 : 420)*dt; b.vx *= 1-dt*.8; b.x += b.vx*dt; b.y += b.vy*dt; b.a += b.w*dt; c.save(); c.globalAlpha = Math.min(1,b.life*1.5); c.translate(b.x,b.y); c.rotate(b.a); c.drawImage(SPR[b.k],-b.r,-b.r,b.r*2,b.r*2); c.restore(); }
+  requestAnimationFrame(frame);
+};
+reset(); requestAnimationFrame(frame);
+}
+</script></body></html>
