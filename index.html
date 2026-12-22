@@ -20,10 +20,12 @@ button.main{background:var(--rose);border-color:var(--rose);color:#fff}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 .tree canvas{cursor:pointer;touch-action:pan-y}
 #intro{position:absolute;inset:0;padding:24px 16px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;pointer-events:none;transition:opacity .3s}
-#intro h1{font:400 clamp(30px,6vw,46px)/1.1 Parisienne,cursive}
+#intro h1{font:400 clamp(32px,8vw,64px)/1.1 Parisienne,cursive}
 #intro div{display:grid;gap:12px;justify-items:center}
 #intro button{pointer-events:auto;font-size:14px}
-#stage:not(.aim) #intro{opacity:0;visibility:hidden}
+#stage:not(.aim):not(.hit) #intro{opacity:0;visibility:hidden}
+#intro h1{transition:transform .5s cubic-bezier(.2,1.8,.4,1),color .3s .3s}
+.hit #intro h1{transform:scale(1.06);color:#fff5ea}.hit #intro div{visibility:hidden}
 #big{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff5ea;pointer-events:none;font:400 clamp(58px,15vw,150px)/.95 "Rozha One",Georgia,serif;transition:opacity .4s}
 #big i{display:inline-block;font-style:normal;opacity:0;transform:translateY(.5em) rotate(8deg)}
 .title #big i{opacity:1;transform:none;transition:opacity .35s,transform .6s cubic-bezier(.2,1.6,.4,1);transition-delay:calc(var(--n)*70ms)}
@@ -35,10 +37,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action
 .tree #hb span{animation:wave 2.4s calc(var(--n)*-.45s) ease-in-out infinite,shine 3.6s calc(1.5s + var(--n)*.25s) linear infinite}
 @keyframes wave{0%,100%{transform:translateY(.09em) rotate(-3deg)}50%{transform:translateY(-.09em) rotate(3deg)}}
 @keyframes shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+.line{display:block;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.line path{stroke-dasharray:1;stroke-dashoffset:1}
+#big .line{width:100%;height:auto;margin-top:.12em;stroke:var(--gold);stroke-width:7}
+#hb .line{width:min(100%,6.2em);height:auto;margin-top:.06em;stroke:#e8932a;stroke-width:8}
+.title .line path,.tree #hb .line path{animation:draw .7s 1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.line path{stroke-dashoffset:0}}
+@media (max-aspect-ratio:1/1){#hb .line{margin-inline:auto}}
 #big u{position:absolute;width:var(--s);height:var(--s);background:#fff3c4;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);opacity:0}
 .title #big u{animation:twinkle 1.5s var(--d) ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
-#say{position:absolute;left:5vw;bottom:max(25vh,100px);width:min(42vw,480px);display:grid;gap:14px;justify-items:start;opacity:0;visibility:hidden;transition:opacity 1s 1s}
+#say{position:absolute;left:5vw;bottom:max(25vh,100px);width:min(42vw,480px);display:grid;gap:14px;justify-items:start;opacity:0;visibility:hidden;transition:opacity .6s .5s}
 .tree #say{opacity:1;visibility:visible}
 #say h2{font:400 clamp(42px,6vw,76px)/1.05 Parisienne,cursive;color:#b5133a}
 #wish{font-size:18px;min-height:3.1em}
@@ -48,7 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action
 </style>
 <main id="stage" class="aim">
 <canvas id="cv" role="img" aria-label="A bow aimed at a glowing heart, which becomes a tree of hearts"></canvas>
-<div id="intro"><h1>A little something for you</h1><div><p id="hint">Pull back the bow, aim at the heart, let go</p><button id="auto">Shoot it for me</button></div></div>
+<div id="intro"><h1 id="hey">I have a surprise for you</h1><div><p id="hint">Pull back the bow, aim at the heart, let go</p><button id="auto">Shoot it for me</button></div></div>
 <div id="big" aria-hidden="true"></div>
 <div id="say"><h2 id="hb">Happy birthday</h2><p id="wish" aria-live="polite">This one grew just for you. Tap the tree for a wish.</p><button id="toMoments" class="main">See our best moments</button></div>
 <button id="sound" hidden>Sound on</button>
@@ -113,12 +123,14 @@ const WISHES = [
 const $ = id => document.getElementById(id), stage = $("stage"), cv = $("cv"), c = cv.getContext("2d");
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, TAU = Math.PI*2, rnd = (a,b) => a+Math.random()*(b-a);
 const ease = t => 1-(1-Math.min(1,Math.max(0,t)))**3;
-if (NAME) { $("dear").textContent = `Dear ${NAME},`; }
+if (NAME) { $("hey").textContent = `${NAME}, I have a surprise for you`; $("dear").textContent = `Dear ${NAME},`; }
 if (FROM) $("sign").textContent = `With love, ${FROM}`;
-let n = 0; $("big").innerHTML = ["Happy","Birthday"].map(w => `<div>${[...w].map(l => `<i style="--n:${n++}"><b>${l}</b></i>`).join("")}</div>`).join("") +
+const LINE = `<svg class="line" viewBox="0 0 400 34" aria-hidden="true"><path pathLength="1" d="M6 16C120 4 280 3 394 11 290 10 170 16 92 28 170 21 250 20 318 24"/></svg>`;
+let n = 0; $("big").innerHTML = ["Happy","Birthday"].map(w => `<div>${[...w].map(l => `<i style="--n:${n++}"><b>${l}</b></i>`).join("")}</div>`).join("") + LINE +
   Array.from({length:22}, () => `<u style="left:${rnd(8,90)}%;top:${rnd(26,70)}%;--s:${rnd(16,44)}px;--d:${rnd(.6,2.4)}s"></u>`).join("");
 $("hb").innerHTML = "<span>Happy</span> <span>birthday</span>";
 if (NAME) { $("hb").append(" ", document.createElement("span")); $("hb").lastChild.textContent = NAME; }
+$("hb").insertAdjacentHTML("beforeend", LINE);
 [...$("hb").querySelectorAll("span")].forEach((e,i) => e.style.setProperty("--n",i));
 
 let W, H, tall, heart, bow, tree;
@@ -147,7 +159,7 @@ const MEADOW = Array.from({length:26}, (_,i) => ({x:(i+rnd(.25,.75))/26,h:rnd(.1
 const limit = x => mode === "aim" ? H*.8 : !tall && x < W*.5 ? H*.42 : tree.g;   // keeps the words clear
 const sparkle = (clock,k) => { for (const q of STARS) { const x = q.x*W, y = q.y*limit(x), a = calm ? .7 : Math.max(0,Math.sin(clock*q.v+q.p)); if (a < .03) continue; const R = q.r*(.4+a*.6); c.save(); c.globalAlpha = a*k; c.translate(x,y-(calm ? 0 : a*6)); c.rotate(a*.5); c.fillStyle = ["#f2a33c","#ffffff","#f0647f"][q.k]; c.beginPath(); for (let i = 0; i < 8; i++) { const z = i%2 ? R*.2 : R, w = i*Math.PI/4; c.lineTo(Math.cos(w)*z,Math.sin(w)*z); } c.fill(); c.restore(); } };
 const floaters = (clock,k,s) => { for (const q of FLOAT) { const x = q.x*W+(calm ? 0 : Math.sin(clock*.5+q.p)*s*.12), L = limit(q.x*W), y = ((q.y+(calm ? 0 : clock*q.v))%1)*(L+s*.2)-s*.1, R = q.r*s; c.save(); c.globalAlpha = k*Math.min(1,Math.max(0,(L-y)/(s*.25))); c.translate(x,y); c.rotate(q.p+(calm ? 0 : clock*.35)); c.drawImage(FLO[q.k],-R,-R,R*2,R*2); c.restore(); } };
-const meadow = (t,clock,g,s) => { for (const q of MEADOW) { const x = q.x*W; if (Math.abs(x-tree.x) < s*.16) continue; const k = ease((t-1.2-q.x*1.5)/1.2); if (k <= 0) continue;
+const meadow = (t,clock,g,s) => { for (const q of MEADOW) { const x = q.x*W; if (Math.abs(x-tree.x) < s*.16) continue; const k = ease((t-.2-q.x*.6)/.7); if (k <= 0) continue;
   const y = g+H*.5-H*.515*Math.sqrt(1-((x-W/2)/(W*.95))**2)+s*.03, h = q.h*s*k, b = (calm ? 0 : Math.sin(clock*1.4+q.p)*.12)*h, R = q.r*s*k;
   c.strokeStyle = "#5f8f5b"; c.lineWidth = Math.max(2,s*.016); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x,y-h*.5,x+b,y-h); c.stroke();
   c.fillStyle = "#6fa367"; for (const o of [-1,1]) { c.beginPath(); c.ellipse(x+o*h*.14,y-h*.32,h*.17,h*.07,-o*.6,0,TAU); c.fill(); }
@@ -166,7 +178,7 @@ const plant = () => {
     for (const o of k) grow(X,Y,a+o,(d===0 ? .52 : l*rnd(.72,.9)),w*.68,d+1);
   };
   segs.push([0,-2.15,.03,-1.5,.17,-1]); grow(.03,-1.5,Math.PI/2+.02,.68,.165,0);
-  while (buds.length < 430) { const x = rnd(-1.2,1.2), y = rnd(-1.05,1.3); if (inside(x,y)) buds.push({x,y,r:rnd(.05,.095),k:Math.random()*5|0,a:rnd(-.6,.6),t:3+(y+1)*.9+Math.random()*.7,p:rnd(0,TAU)}); }
+  while (buds.length < 430) { const x = rnd(-1.2,1.2), y = rnd(-1.05,1.3); if (inside(x,y)) buds.push({x,y,r:rnd(.05,.095),k:Math.random()*5|0,a:rnd(-.6,.6),t:.9+(y+1)*.35+Math.random()*.3,p:rnd(0,TAU)}); }
   for (let i = 0; i < 430; i += 12) Object.assign(buds[i],{f:i/12%3+1,r:.1});
 };
 
@@ -194,7 +206,7 @@ cv.onpointerdown = e => {
 cv.onpointermove = e => { if (!drag) return; const [x,y] = pos(e), dx = drag[0]-x, dy = drag[1]-y, d = Math.hypot(dx,dy); pull = Math.min(1, d/(bow.l*1.1)); if (d > 8) ang = Math.atan2(dy,dx); };
 cv.onpointerup = () => { if (!drag) return; if (pull > .3) shoot(); else { drag = null; pull = 0; ang = aimAt(); $("hint").textContent = "Pull back a little further, then let go"; } };
 cv.onpointercancel = () => { drag = null; pull = 0; };
-cv.onclick = e => { if (mode !== "tree" || T < 3) return; const [x,y] = pos(e); if (Math.abs(x-tree.x) > tree.s*1.4 || y > tree.g) return; burst(x,y,16,tree.s*1.2,tree.s*.08); shake = 1; tone(784*2**((wi%5)*2/12),0,.5,.9); $("wish").textContent = WISHES[wi++ % WISHES.length]; };
+cv.onclick = e => { if (mode !== "tree" || T < 2) return; const [x,y] = pos(e); if (Math.abs(x-tree.x) > tree.s*1.4 || y > tree.g) return; burst(x,y,16,tree.s*1.2,tree.s*.08); shake = 1; tone(784*2**((wi%5)*2/12),0,.5,.9); $("wish").textContent = WISHES[wi++ % WISHES.length]; };
 $("auto").onclick = () => { if (mode === "aim" && !arrow) { ang = aimAt(); shoot(); } };
 $("sound").onclick = () => { on = !on; if (out) out.gain.value = on ? .22 : 0; $("sound").textContent = on ? "Sound on" : "Sound off"; };
 $("toLetter").onclick = () => { $("letter").hidden = false; $("letter").scrollIntoView({behavior: calm ? "auto" : "smooth"}); $("dear").focus({preventScroll:true}); };
@@ -215,12 +227,12 @@ const drawHeart = t => { const s = heart.r*(1+(calm ? 0 : .05*Math.max(0,Math.si
 const disc = (x,y,k,f) => { c.save(); c.beginPath(); c.arc(x,y,Math.max(0,k)*Math.hypot(W,H),0,TAU); c.clip(); f(); c.restore(); };
 const red = () => { const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,"#f3476a"); g.addColorStop(1,"#c50f38"); c.fillStyle = g; c.fillRect(0,0,W,H); };
 const drawTree = (t, clock) => {
-  const {x,g,s} = tree; ground(); glow(x,g-s*2.2,s*2.6,"250,225"); sparkle(clock,ease(t/2)); floaters(clock,ease((t-1)/2.5),s);
+  const {x,g,s} = tree; ground(); glow(x,g-s*2.2,s*2.6,"250,225"); sparkle(clock,ease(t/2)); floaters(clock,ease((t-.3)/1.2),s);
   c.fillStyle = "#ffc3a8"; c.beginPath(); c.ellipse(W/2,g+H*.5,W*.95,H*.515,0,0,TAU); c.fill();
   c.fillStyle = "#f2a68e"; c.beginPath(); c.ellipse(x,g+2,s*.75,s*.07,0,0,TAU); c.fill(); meadow(t,clock,g,s);
   c.save(); c.translate(x,g-s*2.1); c.lineCap = "round"; c.strokeStyle = "#5b2a2c";
-  for (const [a,b,X,Y,w,d] of segs) { const k = ease((t-(d+1)*.36)/.5); if (k <= 0) continue; c.lineWidth = Math.max(1,w*s*(.35+.65*ease((t-(d+1)*.36)/2.5))); c.beginPath(); c.moveTo(a*s,-b*s); c.lineTo((a+(X-a)*k)*s,-(b+(Y-b)*k)*s); c.stroke(); }
-  for (const b of buds) { const k = ease((t-b.t)/.6); if (k <= 0) continue; const r = b.r*s*k*1.25, sw = calm ? 0 : Math.sin(clock*1.6+b.p)*.12 + shake*Math.sin(clock*30+b.p)*.4; c.save(); c.translate(b.x*s+sw*s*.05,-b.y*s); c.rotate(b.a+sw); c.drawImage(b.f ? FLO[b.f-1] : SPR[b.k],-r,-r,r*2,r*2); c.restore(); }
+  for (const [a,b,X,Y,w,d] of segs) { const k = ease((t-(d+1)*.15)/.3); if (k <= 0) continue; c.lineWidth = Math.max(1,w*s*(.35+.65*ease((t-(d+1)*.15)/1.2))); c.beginPath(); c.moveTo(a*s,-b*s); c.lineTo((a+(X-a)*k)*s,-(b+(Y-b)*k)*s); c.stroke(); }
+  for (const b of buds) { const k = ease((t-b.t)/.4); if (k <= 0) continue; const r = b.r*s*k*1.25, sw = calm ? 0 : Math.sin(clock*1.6+b.p)*.12 + shake*Math.sin(clock*30+b.p)*.4; c.save(); c.translate(b.x*s+sw*s*.05,-b.y*s); c.rotate(b.a+sw); c.drawImage(b.f ? FLO[b.f-1] : SPR[b.k],-r,-r,r*2,r*2); c.restore(); }
   c.restore();
 };
 // Slideshow: glides to the right, loops forever, and can be swiped
@@ -253,9 +265,9 @@ const frame = now => {
       if (Math.hypot(tx-heart.x,ty-heart.y) < heart.r*1.2) hit();
       else if (tx < -W*.3 || tx > W*1.3 || ty < -H*.3 || ty > H*1.3) { arrow = null; $("hint").textContent = "So close. Try once more"; } }
   } else if (mode === "hit") { ground(); drawBow(); disc(heart.x,heart.y,ease((T-.35)/.9),red); if (T > .9) set("title"); }
-  else if (mode === "title") { red(); if (T > 5.5) set("tree"); }
-  else { const k = calm ? 1 : ease(T/1.1); if (k < 1) red(); disc(tree.x,tree.g,k,() => drawTree(calm ? 99 : T-.5,clock));
-    drift += dt; if (!calm && T > 5 && drift > .45) { drift = 0; bits.push({x:tree.x+rnd(-1,1)*tree.s,y:tree.g-rnd(1.6,2.8)*tree.s,vx:rnd(-25,10),vy:10,r:tree.s*.055,a:rnd(0,TAU),w:rnd(-2,2),k:Math.random()*5|0,life:6,slow:1}); } }
+  else if (mode === "title") { red(); if (T > 3) set("tree"); }
+  else { const k = calm ? 1 : ease(T/.8); if (k < 1) red(); disc(tree.x,tree.g,k,() => drawTree(calm ? 99 : T-.3,clock));
+    drift += dt; if (!calm && T > 3 && drift > .45) { drift = 0; bits.push({x:tree.x+rnd(-1,1)*tree.s,y:tree.g-rnd(1.6,2.8)*tree.s,vx:rnd(-25,10),vy:10,r:tree.s*.055,a:rnd(0,TAU),w:rnd(-2,2),k:Math.random()*5|0,life:6,slow:1}); } }
   bits = bits.filter(b => (b.life -= dt) > 0);
   for (const b of bits) { b.vy += (b.slow ? 14 : 420)*dt; b.vx *= 1-dt*.8; b.x += b.vx*dt; b.y += b.vy*dt; b.a += b.w*dt; c.save(); c.globalAlpha = Math.min(1,b.life*1.5); c.translate(b.x,b.y); c.rotate(b.a); c.drawImage(SPR[b.k],-b.r,-b.r,b.r*2,b.r*2); c.restore(); }
   requestAnimationFrame(frame);
