@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Birthday heart tree</title>
-<meta name="claude:search" content="An interactive birthday surprise for a friend. Pull back a bow and release the arrow to burst a glowing heart, see a waving, sparkling birthday greeting, then watch a tree grow and bloom into a heart. Flowers bloom among its hearts, along the hill and in the air, with twinkling sparkles. Tapping the tree gives wishes, and a letter follows. Peach, rose red and gold, with music. Also: birthday wish website, animated greeting card.">
+<meta name="claude:search" content="An interactive birthday surprise for a friend. Pull back a bow and release the arrow to burst a glowing heart, see a waving, sparkling birthday greeting, then watch a tree grow and bloom into a heart. Flowers bloom among its hearts, along the hill and in the air, with twinkling sparkles. Tapping the tree gives wishes, then a sliding reel of frosted glass photos and a letter follow. Peach, rose red and gold, with music. Also: birthday wish website, animated greeting card.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Parisienne&family=Figtree:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light;--peach:#ffe1cc;--rose:#df2148;--ink:#5a1026;--gold:#ffc65c}
@@ -50,9 +50,30 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action
 <canvas id="cv" role="img" aria-label="A bow aimed at a glowing heart, which becomes a tree of hearts"></canvas>
 <div id="intro"><h1>A little something for you</h1><div><p id="hint">Pull back the bow, aim at the heart, let go</p><button id="auto">Shoot it for me</button></div></div>
 <div id="big" aria-hidden="true"></div>
-<div id="say"><h2 id="hb">Happy birthday</h2><p id="wish" aria-live="polite">This one grew just for you. Tap the tree for a wish.</p><button id="toLetter" class="main">Read your letter</button></div>
+<div id="say"><h2 id="hb">Happy birthday</h2><p id="wish" aria-live="polite">This one grew just for you. Tap the tree for a wish.</p><button id="toMoments" class="main">See our best moments</button></div>
 <button id="sound" hidden>Sound on</button>
 </main>
+<style>
+#mh:focus,#dear:focus{outline:none}
+/* Photo blur: 0px shows the photos clearly */
+#moments{--blur:7px;background:#ffc3a8;padding:clamp(40px,7vw,80px) 0;text-align:center;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px}
+#moments h2{font:400 clamp(40px,8vw,68px)/1.1 Parisienne,cursive;color:#b5133a;padding-inline:16px}
+#reel{width:100%;overflow-x:auto;scrollbar-width:none;cursor:grab;padding-block:22px 30px}
+#reel::-webkit-scrollbar{display:none}
+#reel div{display:flex;width:max-content}
+#reel figure{flex:none;width:clamp(220px,62vw,300px);margin:0 14px;padding:12px 12px 0;background:#fffaf2;box-shadow:0 10px 22px rgba(90,16,38,.22);transform:rotate(-2deg)}
+#reel figure:nth-child(even){transform:rotate(2deg) translateY(8px)}
+#reel img{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;background:#f6c9c3;pointer-events:none}
+#reel span{display:block;overflow:hidden;position:relative}
+#reel span::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.16) 30%,rgba(255,255,255,.08) 46%,rgba(255,255,255,.42) 47%,rgba(255,255,255,.2) 60%,rgba(255,255,255,.08) 61%,rgba(255,255,255,.24) 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.65),inset 0 0 26px rgba(255,255,255,.35)}
+#reel img{filter:blur(var(--blur));transform:scale(1.12)}
+#reel figcaption{font:400 25px/1.2 Parisienne,cursive;padding:12px 4px 16px}
+</style>
+<section id="moments" hidden>
+<h2 id="mh" tabindex="-1">Our best moments</h2>
+<div id="reel" tabindex="0" role="region" aria-label="Photo slideshow"><div id="track"></div></div>
+<button id="toLetter" class="main">Read your letter</button>
+</section>
 <style>
 #letter{background:var(--rose);padding:clamp(48px,9vw,104px) max(5vw,16px)}
 #letter article{max-width:680px;margin:auto;background:#fff5ea;padding:clamp(28px,7vw,72px);border-radius:6px;box-shadow:0 14px 0 #a81335}
@@ -73,6 +94,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action
 // Personalise here
 const NAME = "";   // your friend's name, e.g. "Sara"
 const FROM = "";   // your name, to sign the letter
+// Slideshow: replace the files in the photos folder with your own, and change the words
+const PHOTOS = [
+  ["photos/1.jpg", "That lovely day out"],
+  ["photos/2.jpg", "Coffee and long talks"],
+  ["photos/3.jpg", "All dressed up"],
+  ["photos/4.jpg", "The cutest company"],
+  ["photos/5.jpg", "Places we found"],
+  ["photos/6.jpg", "Little things we loved"]
+];
 const WISHES = [
   "May this year surprise you in the kindest ways.",
   "May you always have a reason to laugh until it hurts.",
@@ -152,7 +182,7 @@ const song = () => { let t = .9; for (const [s,b] of TUNE) { const f = 523.25*2*
 let mode, T, drag, pull, ang, arrow, bits = [], wi = 0, shake = 0;
 const set = m => { mode = m; T = 0; stage.className = m; };
 const aimAt = () => Math.atan2(heart.y-bow.y, heart.x-bow.x);
-const reset = () => { set("aim"); drag = null; pull = 0; arrow = null; bits = []; wi = 0; ang = aimAt(); plant(); $("sound").hidden = $("letter").hidden = true; $("hint").textContent = "Pull back the bow, aim at the heart, let go"; $("wish").textContent = "This one grew just for you. Tap the tree for a wish."; };
+const reset = () => { set("aim"); drag = null; pull = 0; arrow = null; bits = []; wi = 0; ang = aimAt(); plant(); $("sound").hidden = $("letter").hidden = $("moments").hidden = true; $("hint").textContent = "Pull back the bow, aim at the heart, let go"; $("wish").textContent = "This one grew just for you. Tap the tree for a wish."; };
 const burst = (x,y,k,v,s) => { for (let i = 0; i < k; i++) { const a = rnd(0,TAU), q = rnd(.2,1)*v; bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-v*.3,r:rnd(.5,1)*s,a:rnd(0,TAU),w:rnd(-4,4),k:Math.random()*5|0,life:rnd(1.5,3.5)}); } };
 const shoot = () => { audio(); tone(220,0,.8,.22,"triangle",90); arrow = {x:bow.x,y:bow.y,a:ang}; pull = 0; drag = null; };
 const hit = () => { set("hit"); arrow = null; burst(heart.x,heart.y,calm ? 12 : 90,Math.min(W,H)*.9,heart.r*.17); tone(500,0,.9,.3,"sine",120); song(); $("sound").hidden = false; };
@@ -193,9 +223,29 @@ const drawTree = (t, clock) => {
   for (const b of buds) { const k = ease((t-b.t)/.6); if (k <= 0) continue; const r = b.r*s*k*1.25, sw = calm ? 0 : Math.sin(clock*1.6+b.p)*.12 + shake*Math.sin(clock*30+b.p)*.4; c.save(); c.translate(b.x*s+sw*s*.05,-b.y*s); c.rotate(b.a+sw); c.drawImage(b.f ? FLO[b.f-1] : SPR[b.k],-r,-r,r*2,r*2); c.restore(); }
   c.restore();
 };
+// Slideshow: glides to the right, loops forever, and can be swiped
+const reel = $("reel"), track = $("track");
+for (let k = 0; k < 4; k++) for (const [src,cap] of PHOTOS) { const f = document.createElement("figure"), i = new Image(), t = document.createElement("figcaption"); i.src = src; i.alt = k ? "" : cap; t.textContent = cap; if (k) f.setAttribute("aria-hidden","true"); const p = document.createElement("span"); p.append(i); f.append(p,t); track.append(f); }
+let at = 0, rest = 0, held = false;
+const slide = dt => {
+  if ($("moments").hidden) return; const one = track.scrollWidth/4; if (!one) return;
+  if (held || rest > 0 || calm) { rest -= dt; at = reel.scrollLeft; }
+  else { at -= 55*dt; }
+  if (at < one*.5) at += one; else if (at > one*2.5) at -= one;
+  if (Math.abs(at-reel.scrollLeft) > .4) reel.scrollLeft = at;
+};
+reel.addEventListener("touchstart", () => held = true, {passive:true});
+for (const e of ["touchend","touchcancel"]) reel.addEventListener(e, () => { held = false; rest = 1.5; });
+reel.addEventListener("wheel", () => rest = 1.5, {passive:true}); reel.addEventListener("keydown", () => rest = 1.5);
+let grab = null;
+reel.onpointerdown = e => { if (e.pointerType !== "mouse") return; grab = [e.clientX,reel.scrollLeft]; held = true; reel.setPointerCapture(e.pointerId); };
+reel.onpointermove = e => { if (grab) reel.scrollLeft = grab[1]-(e.clientX-grab[0]); };
+reel.onpointerup = reel.onpointercancel = () => { if (grab) { grab = null; held = false; rest = .6; } };
+$("toMoments").onclick = () => { $("moments").hidden = false; at = reel.scrollLeft = track.scrollWidth/4; $("moments").scrollIntoView({behavior: calm ? "auto" : "smooth"}); $("mh").focus({preventScroll:true}); };
+
 let last = 0, clock = 0, drift = 0;
 const frame = now => {
-  const dt = Math.min(.034,(now-last)/1000||0); last = now; clock += dt; T += dt; shake = Math.max(0,shake-dt*2);
+  const dt = Math.min(.034,(now-last)/1000||0); last = now; clock += dt; T += dt; slide(dt); shake = Math.max(0,shake-dt*2);
   if (mode === "aim") {
     ground(); sparkle(clock,.8); drawHeart(clock); if (!drag && !arrow && W) ang = aimAt(); drawBow();
     if (arrow) { const v = Math.max(W,H)*1.5*dt; arrow.x += Math.cos(arrow.a)*v; arrow.y += Math.sin(arrow.a)*v; drawArrow(arrow.x,arrow.y,arrow.a);
