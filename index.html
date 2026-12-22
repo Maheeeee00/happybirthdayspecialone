@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Birthday heart tree</title>
-<meta name="claude:search" content="An interactive birthday surprise for a friend. Pull back a bow and release the arrow to burst a glowing heart, see a waving, sparkling birthday greeting, then watch a tree grow and bloom into a heart. Flowers bloom among its hearts. Tapping the tree gives wishes, and a letter follows. Peach, rose red and gold, with music. Also: birthday wish website, animated greeting card.">
+<meta name="claude:search" content="An interactive birthday surprise for a friend. Pull back a bow and release the arrow to burst a glowing heart, see a waving, sparkling birthday greeting, then watch a tree grow and bloom into a heart. Flowers bloom among its hearts, along the hill and in the air, with twinkling sparkles. Tapping the tree gives wishes, and a letter follows. Peach, rose red and gold, with music. Also: birthday wish website, animated greeting card.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Parisienne&family=Figtree:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light;--peach:#ffe1cc;--rose:#df2148;--ink:#5a1026;--gold:#ffc65c}
@@ -38,7 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action
 #big u{position:absolute;width:var(--s);height:var(--s);background:#fff3c4;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);opacity:0}
 .title #big u{animation:twinkle 1.5s var(--d) ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
-#say{position:absolute;left:5vw;bottom:max(8vh,72px);width:min(42vw,480px);display:grid;gap:14px;justify-items:start;opacity:0;visibility:hidden;transition:opacity 1s 1s}
+#say{position:absolute;left:5vw;bottom:max(25vh,100px);width:min(42vw,480px);display:grid;gap:14px;justify-items:start;opacity:0;visibility:hidden;transition:opacity 1s 1s}
 .tree #say{opacity:1;visibility:visible}
 #say h2{font:400 clamp(42px,6vw,76px)/1.05 Parisienne,cursive;color:#b5133a}
 #wish{font-size:18px;min-height:3.1em}
@@ -110,6 +110,19 @@ const SPR = COL.map(([a,b]) => { const s = document.createElement("canvas"); s.w
 // Flowers
 const FLO = [["#fffaf2","#ffe0d6"],["#ffd0dc","#ff9db8"],["#e9c6f2","#c993dc"]].map(([a,b]) => { const s = document.createElement("canvas"); s.width = s.height = 96; const k = s.getContext("2d"); k.translate(48,48); for (let i = 0; i < 5; i++) { k.rotate(TAU/5); const g = k.createLinearGradient(0,-44,0,0); g.addColorStop(0,a); g.addColorStop(1,b); k.fillStyle = g; k.strokeStyle = "rgba(90,16,38,.2)"; k.lineWidth = 2; k.beginPath(); k.ellipse(0,-25,17,20,0,0,TAU); k.fill(); k.stroke(); } k.fillStyle = "#f2a33c"; k.beginPath(); k.arc(0,0,11,0,TAU); k.fill(); k.fillStyle = "#ffe08a"; k.beginPath(); k.arc(-3,-3,5,0,TAU); k.fill(); return s; });
 
+// Empty space: twinkling sparkles, drifting flowers, and flowers along the hill
+const STARS = Array.from({length:70}, () => ({x:Math.random(),y:Math.random(),r:rnd(4,13),p:rnd(0,TAU),v:rnd(1.2,2.8),k:Math.random()*3|0}));
+const FLOAT = Array.from({length:18}, (_,i) => ({x:(i+.5)/18,y:Math.random(),r:rnd(.05,.1),v:rnd(.02,.05),p:rnd(0,TAU),k:i%3}));
+const MEADOW = Array.from({length:26}, (_,i) => ({x:(i+rnd(.25,.75))/26,h:rnd(.16,.4),r:rnd(.075,.13),p:rnd(0,TAU),k:i%3}));
+const limit = x => mode === "aim" ? H*.8 : !tall && x < W*.5 ? H*.42 : tree.g;   // keeps the words clear
+const sparkle = (clock,k) => { for (const q of STARS) { const x = q.x*W, y = q.y*limit(x), a = calm ? .7 : Math.max(0,Math.sin(clock*q.v+q.p)); if (a < .03) continue; const R = q.r*(.4+a*.6); c.save(); c.globalAlpha = a*k; c.translate(x,y-(calm ? 0 : a*6)); c.rotate(a*.5); c.fillStyle = ["#f2a33c","#ffffff","#f0647f"][q.k]; c.beginPath(); for (let i = 0; i < 8; i++) { const z = i%2 ? R*.2 : R, w = i*Math.PI/4; c.lineTo(Math.cos(w)*z,Math.sin(w)*z); } c.fill(); c.restore(); } };
+const floaters = (clock,k,s) => { for (const q of FLOAT) { const x = q.x*W+(calm ? 0 : Math.sin(clock*.5+q.p)*s*.12), L = limit(q.x*W), y = ((q.y+(calm ? 0 : clock*q.v))%1)*(L+s*.2)-s*.1, R = q.r*s; c.save(); c.globalAlpha = k*Math.min(1,Math.max(0,(L-y)/(s*.25))); c.translate(x,y); c.rotate(q.p+(calm ? 0 : clock*.35)); c.drawImage(FLO[q.k],-R,-R,R*2,R*2); c.restore(); } };
+const meadow = (t,clock,g,s) => { for (const q of MEADOW) { const x = q.x*W; if (Math.abs(x-tree.x) < s*.16) continue; const k = ease((t-1.2-q.x*1.5)/1.2); if (k <= 0) continue;
+  const y = g+H*.5-H*.515*Math.sqrt(1-((x-W/2)/(W*.95))**2)+s*.03, h = q.h*s*k, b = (calm ? 0 : Math.sin(clock*1.4+q.p)*.12)*h, R = q.r*s*k;
+  c.strokeStyle = "#5f8f5b"; c.lineWidth = Math.max(2,s*.016); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x,y-h*.5,x+b,y-h); c.stroke();
+  c.fillStyle = "#6fa367"; for (const o of [-1,1]) { c.beginPath(); c.ellipse(x+o*h*.14,y-h*.32,h*.17,h*.07,-o*.6,0,TAU); c.fill(); }
+  c.save(); c.translate(x+b,y-h); c.rotate(q.p+b*.02); c.drawImage(FLO[q.k],-R,-R,R*2,R*2); c.restore(); } };
+
 // Tree in units: crown is the curve (x²+y²-1)³ = x²y³, y up
 const inside = (x,y,k=1) => { x/=k; y/=k; return (x*x+y*y-1)**3 - x*x*y**3 < 0; };
 let segs, buds;
@@ -172,9 +185,9 @@ const drawHeart = t => { const s = heart.r*(1+(calm ? 0 : .05*Math.max(0,Math.si
 const disc = (x,y,k,f) => { c.save(); c.beginPath(); c.arc(x,y,Math.max(0,k)*Math.hypot(W,H),0,TAU); c.clip(); f(); c.restore(); };
 const red = () => { const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,"#f3476a"); g.addColorStop(1,"#c50f38"); c.fillStyle = g; c.fillRect(0,0,W,H); };
 const drawTree = (t, clock) => {
-  const {x,g,s} = tree; ground(); glow(x,g-s*2.2,s*2.6,"250,225");
+  const {x,g,s} = tree; ground(); glow(x,g-s*2.2,s*2.6,"250,225"); sparkle(clock,ease(t/2)); floaters(clock,ease((t-1)/2.5),s);
   c.fillStyle = "#ffc3a8"; c.beginPath(); c.ellipse(W/2,g+H*.5,W*.95,H*.515,0,0,TAU); c.fill();
-  c.fillStyle = "#f2a68e"; c.beginPath(); c.ellipse(x,g+2,s*.75,s*.07,0,0,TAU); c.fill();
+  c.fillStyle = "#f2a68e"; c.beginPath(); c.ellipse(x,g+2,s*.75,s*.07,0,0,TAU); c.fill(); meadow(t,clock,g,s);
   c.save(); c.translate(x,g-s*2.1); c.lineCap = "round"; c.strokeStyle = "#5b2a2c";
   for (const [a,b,X,Y,w,d] of segs) { const k = ease((t-(d+1)*.36)/.5); if (k <= 0) continue; c.lineWidth = Math.max(1,w*s*(.35+.65*ease((t-(d+1)*.36)/2.5))); c.beginPath(); c.moveTo(a*s,-b*s); c.lineTo((a+(X-a)*k)*s,-(b+(Y-b)*k)*s); c.stroke(); }
   for (const b of buds) { const k = ease((t-b.t)/.6); if (k <= 0) continue; const r = b.r*s*k*1.25, sw = calm ? 0 : Math.sin(clock*1.6+b.p)*.12 + shake*Math.sin(clock*30+b.p)*.4; c.save(); c.translate(b.x*s+sw*s*.05,-b.y*s); c.rotate(b.a+sw); c.drawImage(b.f ? FLO[b.f-1] : SPR[b.k],-r,-r,r*2,r*2); c.restore(); }
@@ -184,7 +197,7 @@ let last = 0, clock = 0, drift = 0;
 const frame = now => {
   const dt = Math.min(.034,(now-last)/1000||0); last = now; clock += dt; T += dt; shake = Math.max(0,shake-dt*2);
   if (mode === "aim") {
-    ground(); drawHeart(clock); if (!drag && !arrow && W) ang = aimAt(); drawBow();
+    ground(); sparkle(clock,.8); drawHeart(clock); if (!drag && !arrow && W) ang = aimAt(); drawBow();
     if (arrow) { const v = Math.max(W,H)*1.5*dt; arrow.x += Math.cos(arrow.a)*v; arrow.y += Math.sin(arrow.a)*v; drawArrow(arrow.x,arrow.y,arrow.a);
       const tx = arrow.x+Math.cos(arrow.a)*bow.l, ty = arrow.y+Math.sin(arrow.a)*bow.l;
       if (Math.hypot(tx-heart.x,ty-heart.y) < heart.r*1.2) hit();
